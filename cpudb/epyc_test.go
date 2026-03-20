@@ -36,6 +36,9 @@ func TestLookup(t *testing.T) {
 				if cpu.Codename != tt.wantGen {
 					t.Errorf("Lookup(%q) codename = %q, want %q", tt.model, cpu.Codename, tt.wantGen)
 				}
+				if cpu.Brand != "AMD" {
+					t.Errorf("Lookup(%q) brand = %q, want AMD", tt.model, cpu.Brand)
+				}
 			}
 			if cpu.Model != tt.model {
 				t.Errorf("Lookup(%q) model = %q, want %q", tt.model, cpu.Model, tt.model)
@@ -45,12 +48,14 @@ func TestLookup(t *testing.T) {
 }
 
 func TestLookupFieldsComplete(t *testing.T) {
-	// Verify that a known model has all fields populated
 	cpu, found := Lookup("7742")
 	if !found {
 		t.Fatal("expected 7742 to be found")
 	}
 
+	if cpu.Brand == "" {
+		t.Error("Brand should not be empty")
+	}
 	if cpu.Model == "" {
 		t.Error("Model should not be empty")
 	}
@@ -88,8 +93,59 @@ func TestAllModels(t *testing.T) {
 	if len(models) == 0 {
 		t.Fatal("AllModels() returned empty slice")
 	}
-	// We should have at least models from all 4 generations
-	if len(models) < 40 {
-		t.Errorf("AllModels() returned %d models, expected at least 40", len(models))
+	// We should have at least models from all 4 generations plus OEM
+	if len(models) < 60 {
+		t.Errorf("AllModels() returned %d models, expected at least 60", len(models))
+	}
+}
+
+func TestLookupUnknownHasBrand(t *testing.T) {
+	cpu, found := Lookup("9999")
+	if found {
+		t.Error("expected 9999 to not be found")
+	}
+	if cpu.Brand != "AMD" {
+		t.Errorf("unknown EPYC should have Brand=AMD, got %q", cpu.Brand)
+	}
+}
+
+func TestLookupOEMModels(t *testing.T) {
+	oem := []struct {
+		model string
+		gen   string
+		cores int
+	}{
+		{"7B12", "Rome", 64},
+		{"7C13", "Milan", 64},
+		{"7D12", "Rome", 32},
+		{"7F32", "Rome", 8},
+		{"7F52", "Rome", 16},
+		{"7F72", "Rome", 24},
+		{"7K62", "Rome", 48},
+		{"7R32", "Rome", 48},
+		{"7V12", "Rome", 64},
+		{"7371", "Rome", 16},
+		{"7351P", "Naples", 16},
+		{"7401P", "Naples", 24},
+		{"7551P", "Naples", 32},
+		{"7302P", "Rome", 16},
+		{"7402P", "Rome", 24},
+		{"7502P", "Rome", 32},
+		{"7702P", "Rome", 64},
+	}
+
+	for _, tt := range oem {
+		t.Run(tt.model, func(t *testing.T) {
+			cpu, found := Lookup(tt.model)
+			if !found {
+				t.Fatalf("Lookup(%q) not found", tt.model)
+			}
+			if cpu.Codename != tt.gen {
+				t.Errorf("Lookup(%q) codename = %q, want %q", tt.model, cpu.Codename, tt.gen)
+			}
+			if cpu.Cores != tt.cores {
+				t.Errorf("Lookup(%q) cores = %d, want %d", tt.model, cpu.Cores, tt.cores)
+			}
+		})
 	}
 }
