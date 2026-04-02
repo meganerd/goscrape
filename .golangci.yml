@@ -8,7 +8,22 @@ linters:
     - unused
     - gosec
     - ineffassign
+    - depguard
+    - gomoddirectives
   settings:
+    depguard:
+      rules:
+        main:
+          list-mode: strict
+          allow:
+            - $gostd
+            - golang.org/x/
+            - github.com/chromedp/
+            - github.com/gobwas/
+            - github.com/go-json-experiment/json
+            - github.com/ledongthuc/pdf
+            - github.com/orisano/pixelmatch
+            - gopkg.in/
     errcheck:
       exclude-functions:
         - (*os.File).Close
