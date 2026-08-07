@@ -13,6 +13,7 @@ type CPU struct {
 	MemoryType string
 	TDP        int // Watts
 	Socket     string
+	Price      string // scraped price, e.g. "C$567.92"
 }
 
 // Lookup returns the CPU specs for a given EPYC model number (e.g., "7551").
@@ -80,9 +81,14 @@ var epycDB = map[string]CPU{
 	"7663":  {Brand: "AMD", Model: "7663", Codename: "Milan", Cores: 56, Threads: 112, BaseClock: 2.0, BoostClock: 3.5, L3Cache: 256, MemoryType: "DDR4", TDP: 240, Socket: "SP3"},
 	"7713":  {Brand: "AMD", Model: "7713", Codename: "Milan", Cores: 64, Threads: 128, BaseClock: 2.0, BoostClock: 3.675, L3Cache: 256, MemoryType: "DDR4", TDP: 225, Socket: "SP3"},
 	"7763":  {Brand: "AMD", Model: "7763", Codename: "Milan", Cores: 64, Threads: 128, BaseClock: 2.45, BoostClock: 3.5, L3Cache: 256, MemoryType: "DDR4", TDP: 280, Socket: "SP3"},
+	"7773X": {Brand: "AMD", Model: "7773X", Codename: "Milan", Cores: 64, Threads: 128, BaseClock: 2.2, BoostClock: 3.5, L3Cache: 768, MemoryType: "DDR4", TDP: 280, Socket: "SP3"},
 	"73F3":  {Brand: "AMD", Model: "73F3", Codename: "Milan", Cores: 16, Threads: 32, BaseClock: 3.5, BoostClock: 4.0, L3Cache: 256, MemoryType: "DDR4", TDP: 240, Socket: "SP3"},
 	"74F3":  {Brand: "AMD", Model: "74F3", Codename: "Milan", Cores: 24, Threads: 48, BaseClock: 3.2, BoostClock: 4.0, L3Cache: 256, MemoryType: "DDR4", TDP: 240, Socket: "SP3"},
 	"75F3":  {Brand: "AMD", Model: "75F3", Codename: "Milan", Cores: 32, Threads: 64, BaseClock: 2.95, BoostClock: 4.0, L3Cache: 256, MemoryType: "DDR4", TDP: 280, Socket: "SP3"},
+
+	// ═══ Milan-X (Zen 3 + 3D V-Cache, SP3, DDR4) ═══
+	"7373X": {Brand: "AMD", Model: "7373X", Codename: "Milan", Cores: 16, Threads: 32, BaseClock: 3.05, BoostClock: 3.8, L3Cache: 768, MemoryType: "DDR4", TDP: 240, Socket: "SP3"},
+	"7473X": {Brand: "AMD", Model: "7473X", Codename: "Milan", Cores: 24, Threads: 48, BaseClock: 2.8, BoostClock: 3.7, L3Cache: 768, MemoryType: "DDR4", TDP: 240, Socket: "SP3"},
 
 	// ═══ Genoa (Zen 4, SP5, DDR5) ═══
 	"9124":  {Brand: "AMD", Model: "9124", Codename: "Genoa", Cores: 16, Threads: 32, BaseClock: 3.0, BoostClock: 3.7, L3Cache: 64, MemoryType: "DDR5", TDP: 200, Socket: "SP5"},
@@ -105,6 +111,11 @@ var epycDB = map[string]CPU{
 	"7351P": {Brand: "AMD", Model: "7351P", Codename: "Naples", Cores: 16, Threads: 32, BaseClock: 2.4, BoostClock: 2.9, L3Cache: 64, MemoryType: "DDR4", TDP: 155, Socket: "SP3"},
 	"7401P": {Brand: "AMD", Model: "7401P", Codename: "Naples", Cores: 24, Threads: 48, BaseClock: 2.0, BoostClock: 3.0, L3Cache: 64, MemoryType: "DDR4", TDP: 155, Socket: "SP3"},
 	"7551P": {Brand: "AMD", Model: "7551P", Codename: "Naples", Cores: 32, Threads: 64, BaseClock: 2.0, BoostClock: 3.0, L3Cache: 64, MemoryType: "DDR4", TDP: 155, Socket: "SP3"},
+
+	// ═══ Milan P-suffix (single-socket, SP3, DDR4) ═══
+	"7643P": {Brand: "AMD", Model: "7643P", Codename: "Milan", Cores: 48, Threads: 96, BaseClock: 2.3, BoostClock: 3.6, L3Cache: 256, MemoryType: "DDR4", TDP: 225, Socket: "SP3"},
+	"7663P": {Brand: "AMD", Model: "7663P", Codename: "Milan", Cores: 56, Threads: 112, BaseClock: 2.0, BoostClock: 3.5, L3Cache: 256, MemoryType: "DDR4", TDP: 240, Socket: "SP3"},
+	"7713P": {Brand: "AMD", Model: "7713P", Codename: "Milan", Cores: 64, Threads: 128, BaseClock: 2.0, BoostClock: 3.675, L3Cache: 256, MemoryType: "DDR4", TDP: 225, Socket: "SP3"},
 
 	// ═══ Rome P-suffix (single-socket, SP3, DDR4) ═══
 	"7302P": {Brand: "AMD", Model: "7302P", Codename: "Rome", Cores: 16, Threads: 32, BaseClock: 3.0, BoostClock: 3.3, L3Cache: 128, MemoryType: "DDR4", TDP: 155, Socket: "SP3"},
