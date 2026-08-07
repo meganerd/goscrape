@@ -4,6 +4,8 @@ import (
 	"flag"
 	"fmt"
 	"os"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/meganerd/goscrape/cpudb"
@@ -11,6 +13,11 @@ import (
 	"github.com/meganerd/goscrape/fetcher"
 	"github.com/meganerd/goscrape/parser"
 )
+
+// variantModelPattern extracts EPYC model numbers from variant button text
+// which typically lacks the "EPYC" prefix (e.g., "7643P CPU" or just "7643").
+// Three alternatives: 4-digit (7643, 9654, +suffix), F3-style (75F3, 73F3), alphanumeric (7H12, 7B12).
+var variantModelPattern = regexp.MustCompile(`\b((?:7|9)\d{3}[A-Z0-9]*|7\d[A-Z]\d+|7[A-Z]\d{2,3})\b`)
 
 func main() {
 	useBrowser := flag.Bool("browser", false, "Use headless Chrome browser for JS-rendered pages")
@@ -34,8 +41,22 @@ func main() {
 		os.Exit(1)
 	}
 
+	// Try variant scraping first (auto-browser mode for product pages)
+	fmt.Printf("Fetching %s (auto-browser: scraping variants) ...\n", url)
+	variants, err := fetcher.ScrapeVariants(url, 120*time.Second)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "Error scraping variants: %v\n", err)
+		os.Exit(1)
+	}
+
+	if len(variants) > 0 {
+		handleVariants(variants)
+		return
+	}
+
+	// Fallback to HTML scraping
+	fmt.Println("No variants found, falling back to HTML scraping...")
 	var html string
-	var err error
 
 	if *useBrowser {
 		fmt.Printf("Fetching %s (browser mode) ...\n", url)
@@ -50,6 +71,51 @@ func main() {
 		os.Exit(1)
 	}
 
+	handleHTML(html)
+}
+
+func handleVariants(variants []fetcher.Variant) {
+	fmt.Printf("Scraped %d variant(s)\n", len(variants))
+
+	// Build price map: model → price
+	priceMap := make(map[string]string)
+	for _, v := range variants {
+		model := extractModelFromVariant(v.Label)
+		if model == "" {
+			continue
+		}
+		fmt.Printf("  %s CPU → %s\n", model, v.Price)
+		priceMap[model] = v.Price
+	}
+
+	// Look up specs for each model
+	var cpus []cpudb.CPU
+	seen := make(map[string]bool)
+	for _, v := range variants {
+		model := extractModelFromVariant(v.Label)
+		if model == "" || seen[model] {
+			continue
+		}
+		seen[model] = true
+
+		cpu, found := cpudb.Lookup(model)
+		if !found {
+			fmt.Fprintf(os.Stderr, "  Warning: no specs found for EPYC %s\n", model)
+		}
+		cpu.Price = priceMap[model]
+		cpus = append(cpus, cpu)
+	}
+
+	if len(cpus) == 0 {
+		fmt.Println("No CPU models detected in variants.")
+		return
+	}
+
+	fmt.Printf("\nFound %d CPU model(s)\n\n", len(cpus))
+	display.PrintTable(os.Stdout, cpus)
+}
+
+func handleHTML(html string) {
 	epycModels := parser.ExtractEPYCModels(html)
 	xeonModels := parser.ExtractXeonModels(html)
 
@@ -88,4 +154,10 @@ func main() {
 
 	fmt.Println()
 	display.PrintTable(os.Stdout, cpus)
+}
+
+func extractModelFromVariant(label string) string {
+	label = strings.ToUpper(label)
+	m := variantModelPattern.FindString(label)
+	return m
 }
